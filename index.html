@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日論文精選</title>
+<meta name="claude:search" content="A daily reading log of research papers on weather radar, satellite meteorology and cloud microphysics, written in Traditional Chinese. Readers pick a day on a month calendar to see that day's three papers, search by keyword, filter by field or classic papers, and mark papers as read or starred. Looks like a clean journal index with colour tags taken from a radar reflectivity scale.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm reading-room index, precise like a journal's contents page
+   IDEA: an observer's logbook — a month calendar of observation days, each day opens its entry
+   PICTURE: the calendar itself, days dotted in field colours, beside the open day's papers
+   COLOUR and TYPE: white / night slate; field tags from a dBZ scale (green, sky, magenta), amber for classics; IBM Plex Sans + Noto Sans TC
+   LAYOUT: modest title, calendar left (top on phones), selected day's papers right */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#12161c);--panel:light-dark(#ffffff,#1a2029);--ink:light-dark(#16191d,#e8ebef);--mute:light-dark(#5c636c,#9aa3ad);--line:light-dark(#e3e5e8,#2a323d);--rad:light-dark(#178a3c,#4fd17a);--sat:light-dark(#0a6fb8,#5fb4ff);--mic:light-dark(#b0237a,#ff70c4);--oth:light-dark(#5c636c,#9aa3ad);--cls:light-dark(#a35a00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sat);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{height:8px;background:linear-gradient(90deg,#9be7ff,#2fa8ff,#1e6fd9,#21c25b,#0f8a2e,#f5e11b,#ff9a1f,#e8261b,#b0237a,#7a2bd1)}
+header{max-width:1160px;margin:0 auto;padding:24px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+h1{font-size:clamp(26px,4.5vw,36px);line-height:1.1;margin:0;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.stats{margin-left:auto;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+<div class="strip" aria-hidden="true"></div>
+<header>
+  <h1>每日論文精選</h1>
+  <p class="sub">雷達 · 衛星 · 雲微物理｜每天 08:50 自動更新</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<style>
+.wrap{max-width:1160px;margin:0 auto;padding:12px max(4vw,16px) 64px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
+.side{position:sticky;top:12px;display:grid;gap:14px}
+.search{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;font-size:16px}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h b{font-size:17px;font-variant-numeric:tabular-nums}
+.nav{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.wk{font-size:12px;color:var(--mute);padding:2px 0}
+.d{aspect-ratio:1/1;min-height:40px;border:1px solid transparent;border-radius:9px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--mute);padding:0}
+.d.has{color:var(--ink);font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.d.has:hover{border-color:var(--line)}
+.d.today{border-color:var(--mute)}
+.d.sel{background:var(--ink);color:var(--bg)}
+.d.dim{opacity:.35}
+.dots{display:flex;gap:2px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.side{position:static}}
+</style>
+<div class="wrap">
+  <aside class="side">
+    <input class="search" id="q" type="search" placeholder="搜尋標題、作者、摘要、名詞" aria-label="搜尋論文">
+    <div class="cal">
+      <div class="cal-h"><button class="nav" id="prev" aria-label="上個月">‹</button><b id="mon"></b><button class="nav" id="next" aria-label="下個月">›</button></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="chips" id="chips" role="toolbar" aria-label="篩選"></div>
+  </aside>
+
+<style>
+.dayhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.dayhead h2{font-size:24px;line-height:1.2;margin:0;font-variant-numeric:tabular-nums}
+.dayhead span{color:var(--mute);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:13px}
+.tag{padding:1px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.card h3{font-size:18px;line-height:1.35;margin:0 0 4px}
+.card h3 a{text-decoration:none}.card h3 a:hover{text-decoration:underline}
+.meta{color:var(--mute);font-size:14px;margin:0 0 10px}
+.card p{margin:0 0 10px}
+.why{border-left:3px solid var(--cls);padding-left:12px}
+.terms{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;font-size:13.5px}
+.term{background:color-mix(in srgb,var(--sat) 10%,transparent);border-radius:6px;padding:2px 8px}
+.fig{font-size:14px;color:var(--mute);margin:0 0 10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.act{min-height:40px;padding:4px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.act[aria-pressed=true]{border-color:var(--cls);color:var(--cls);font-weight:600}
+.card.read{opacity:.62}
+.rgroup{margin-bottom:8px}
+.rdate{background:none;border:0;padding:6px 0;cursor:pointer;font-weight:700;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+mark{background:color-mix(in srgb,var(--cls) 30%,transparent);color:inherit;border-radius:2px}
+.empty{padding:56px 0;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+@media(max-width:600px){.card{padding:16px}}
+</style>
+  <main id="list" aria-live="polite"><div class="empty"><b>載入中…</b></div></main>
+</div>
+
+<script>
+{
+const FIELDS={radar:["氣象雷達","--rad"],satellite:["衛星遙測","--sat"],microphysics:["雲微物理","--mic"],other:["其他","--oth"]};
+const WK="日一二三四五六";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//.test(String(u||""))?esc(u):"";
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=ymd(new Date());
+let papers=[],filter="all",query="",marks={},sel="",view=null;
+try{marks=JSON.parse(localStorage.getItem("paper-marks")||"{}")}catch(e){marks={}}
+const saveMarks=()=>{try{localStorage.setItem("paper-marks",JSON.stringify(marks))}catch(e){}};
+const hashDay=()=>{const m=location.hash.match(/^#d(\d{4}-\d{2}-\d{2})$/);return m?m[1]:""};
+
+function hl(text){
+  const t=esc(text);if(!query)return t;
+  const q=esc(query).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  return t.replace(new RegExp(q,"gi"),m=>"<mark>"+m+"</mark>");
+}
+function hay(p){return [p.title,p.authors,p.venue,p.summary,p.why,p.figure,...(p.terms||[]).flatMap(t=>[t.en,t.zh])].join(" ").toLowerCase()}
+function pass(p){
+  const m=marks[p.id]||{};
+  if(filter==="classic"&&!p.classic)return false;
+  if(filter==="star"&&!m.star)return false;
+  if(filter==="unread"&&m.read)return false;
+  if(FIELDS[filter]&&p.field!==filter)return false;
+  return !query||hay(p).includes(query.toLowerCase());
+}
+const byDate=list=>{const o={};list.forEach(p=>(o[p.date]=o[p.date]||[]).push(p));for(const k in o)o[k].sort((a,b)=>(a.order||0)-(b.order||0));return o};
+
+function chips(){
+  const list=[["all","全部"],["radar"],["satellite"],["microphysics"],["classic","經典"],["unread","未讀"],["star","收藏"]];
+  $("#chips").innerHTML=list.map(([k,l])=>{const f=FIELDS[k];
+    return `<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${f?`<span class="dot" style="background:var(${f[1]})"></span>`:""}${l||f[0]}</button>`}).join("");
+}
+function calendar(){
+  const all=byDate(papers),hit=byDate(papers.filter(pass));
+  const y=view.getFullYear(),mo=view.getMonth();
+  $("#mon").textContent=`${y} 年 ${mo+1} 月`;
+  const first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate();
+  let h=[...WK].map(w=>`<div class="wk">${w}</div>`).join("")+"<div></div>".repeat(first);
+  for(let i=1;i<=n;i++){
+    const d=`${y}-${pad(mo+1)}-${pad(i)}`,ps=all[d],cls=["d"];
+    if(ps)cls.push("has");if(d===today)cls.push("today");if(d===sel&&!query)cls.push("sel");
+    if(ps&&!hit[d])cls.push("dim");
+    const dots=ps?`<span class="dots">${ps.map(p=>`<i style="background:var(${(FIELDS[p.field]||FIELDS.other)[1]})"></i>`).join("")}</span>`:"";
+    h+=ps?`<button class="${cls.join(" ")}" data-d="${d}" aria-label="${mo+1}月${i}日，${ps.length} 篇">${i}${dots}</button>`:`<div class="${cls.join(" ")}">${i}</div>`;
+  }
+  $("#grid").innerHTML=h;
+}
+function stats(){
+  const days=new Set(papers.map(p=>p.date)).size,read=papers.filter(p=>(marks[p.id]||{}).read).length;
+  $("#stats").innerHTML=papers.length?`<b>${days}</b> 期 · <b>${papers.length}</b> 篇 · 已讀 <b>${read}</b>`:"";
+}
+function card(p){
+  const f=FIELDS[p.field]||FIELDS.other,m=marks[p.id]||{},u=safeUrl(p.url);
+  const tags=`<span class="tag" style="color:var(${f[1]})">${f[0]}</span>`+(p.classic?`<span class="tag" style="color:var(--cls)">經典</span>`:"");
+  const terms=(p.terms||[]).length?`<div class="terms">${p.terms.map(t=>`<span class="term">${hl(t.zh)} · ${hl(t.en)}</span>`).join("")}</div>`:"";
+  const fig=p.figure?`<p class="fig">重要圖片：${hl(p.figure)}${safeUrl(p.figureUrl)?` <a href="${safeUrl(p.figureUrl)}" target="_blank" rel="noopener">看圖 ↗</a>`:""}</p>`:"";
+  return `<article class="card${m.read?" read":""}">
+    <div class="tags">${tags}</div>
+    <h3>${u?`<a href="${u}" target="_blank" rel="noopener">${hl(p.title)}</a>`:hl(p.title)}</h3>
+    <p class="meta">${hl(p.authors)}${p.venue?" · "+hl(p.venue):""}${p.pubDate?" · "+esc(p.pubDate):""}</p>
+    <p>${hl(p.summary)}</p>${terms}${fig}
+    ${p.why?`<p class="why">${hl(p.why)}</p>`:""}
+    <div class="acts">${u?`<a class="act" href="${u}" target="_blank" rel="noopener">閱讀原文 ↗</a>`:""}
+      <button class="act" data-m="read" data-id="${esc(p.id)}" aria-pressed="${!!m.read}">${m.read?"✓ 已讀":"標為已讀"}</button>
+      <button class="act" data-m="star" data-id="${esc(p.id)}" aria-pressed="${!!m.star}">${m.star?"★ 已收藏":"☆ 收藏"}</button></div>
+  </article>`;
+}
+const label=d=>{const dt=new Date(d+"T00:00:00");return `${+d.slice(5,7)} 月 ${+d.slice(8)} 日`+(isNaN(dt)?"":`（週${WK[dt.getDay()]}）`)};
+function panel(){
+  if(!papers.length){$("#list").innerHTML=`<div class="empty"><b>還沒有論文</b>第一期會在下次排程（每天 08:50）執行後自動出現在這裡。</div>`;return}
+  if(query||filter!=="all"&&!sel){
+    const g=byDate(papers.filter(pass)),ks=Object.keys(g).sort().reverse();
+    $("#list").innerHTML=ks.length?`<div class="dayhead"><h2>搜尋結果</h2><span>${ks.reduce((s,k)=>s+g[k].length,0)} 篇</span></div>`+ks.map(k=>`<div class="rgroup"><button class="rdate" data-d="${k}">${label(k)}</button>${g[k].map(card).join("")}</div>`).join(""):`<div class="empty"><b>找不到符合的論文</b>換個關鍵字或篩選條件試試。</div>`;
+    return;
+  }
+  const ps=(byDate(papers)[sel]||[]).filter(pass);
+  $("#list").innerHTML=`<div class="dayhead"><h2>${label(sel)}</h2><span>${esc(sel.slice(0,4))}${sel===today?" · 今天":""}</span></div>`+
+    (ps.length?ps.map(card).join(""):`<div class="empty"><b>這天沒有符合篩選的論文</b>點「全部」看這天所有論文。</div>`);
+}
+function render(){chips();calendar();stats();panel()}
+function pick(d){sel=d;query="";$("#q").value="";view=new Date(+d.slice(0,4),+d.slice(5,7)-1,1);try{history.replaceState(null,"","#d"+d)}catch(e){location.hash="d"+d}render();if(innerWidth<820)$("#list").scrollIntoView({behavior:"smooth",block:"start"})}
+
+$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b)pick(b.dataset.d)});
+$("#list").addEventListener("click",e=>{
+  const r=e.target.closest(".rdate");if(r){pick(r.dataset.d);return}
+  const b=e.target.closest("[data-m]");if(!b)return;const id=b.dataset.id,k=b.dataset.m;
+  marks[id]={...(marks[id]||{}),[k]:!(marks[id]||{})[k]};saveMarks();render()});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;render()});
+$("#prev").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);calendar()});
+$("#next").addEventListener("click",()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);calendar()});
+let tmr;$("#q").addEventListener("input",e=>{clearTimeout(tmr);tmr=setTimeout(()=>{query=e.target.value.trim();render()},150)});
+addEventListener("hashchange",()=>{const d=hashDay();if(d&&d!==sel&&papers.some(p=>p.date===d))pick(d)});
+
+view=new Date();view.setDate(1);calendar();
+const timeout=setTimeout(()=>{if(!papers.length)$("#list").innerHTML=`<div class="empty"><b>暫時讀不到資料</b>請稍後重新整理頁面。</div>`},10000);
+fetch("papers.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(arr=>{
+  clearTimeout(timeout);
+  papers=(Array.isArray(arr)?arr:[]).filter(p=>p&&p.title&&p.date).map(p=>({...p,id:p.id||p.date+"-"+(p.order||0)}));
+  const dates=[...new Set(papers.map(p=>p.date))].sort();
+  const h=hashDay();sel=dates.includes(h)?h:(dates[dates.length-1]||"");
+  if(sel)view=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);
+  render();
+}).catch(err=>{clearTimeout(timeout);$("#list").innerHTML=`<div class="empty"><b>讀取失敗</b>${esc(err&&err.message)}</div>`});
+}
+</script>
+</body>
+</html>
